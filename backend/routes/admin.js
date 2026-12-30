@@ -5,6 +5,7 @@
 const express = require('express');
 const { HttpError } = require('../lib/http-error.js');
 const { requerirAdmin } = require('../lib/auth.js');
+const { stockEnSigea } = require('../lib/integracion.js');
 
 const ESTADOS_VALIDOS = ['pendiente', 'confirmado', 'entregado', 'cancelado'];
 const CANALES_VALIDOS = ['web', 'presencial'];
@@ -200,6 +201,7 @@ function crearRouter(getDatabase) {
         const productos = await db.collection('products').find({}).sort({ id: 1 }).toArray();
 
         res.json({
+            stockEnSigea: await stockEnSigea(db),
             products: productos.map(p => ({
                 id: p.id,
                 slug: p.slug,

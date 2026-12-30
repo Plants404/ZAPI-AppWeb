@@ -7,6 +7,7 @@ const { ObjectId } = require('mongodb');
 const { HttpError } = require('../lib/http-error.js');
 const { requerirAdmin } = require('../lib/auth.js');
 const { registrarAuditoria } = require('../lib/auditoria.js');
+const { stockEnSigea } = require('../lib/integracion.js');
 
 
 function crearRouter(getDatabase) {
@@ -139,13 +140,21 @@ function esImagenValida(buffer, tipo) {
     return false;
 }
 
+const traeStock = cuerpo => !!cuerpo && typeof cuerpo === 'object' && 'stock' in cuerpo;
+
+function rechazarStock() {
+    throw new HttpError(409, 'El stock se maneja en SIGEA. Recargá la página y guardá los otros cambios.');
+}
+
 function crearRouterAdmin(getDatabase) {
     const router = express.Router();
 
     /* Alta de producto (solo admin). Escribe en auditoría. */
     router.post('/', requerirAdmin(getDatabase), async (req, res) => {
         const db = getDatabase();
-        const campos = validarProducto(req.body, true);
+        const enSigea = await stockEnSigea(db);
+        if (enSigea && traeStock(req.body)) rechazarStock();
+        const campos = validarProducto(enSigea ? { ...req.body, stock: 0 } : req.body, true);
 
         if (await db.collection('products').findOne({ slug: campos.slug })) {
             throw new HttpError(409, 'Ya existe un producto con ese slug.');
@@ -181,6 +190,7 @@ function crearRouterAdmin(getDatabase) {
         const id = Number(req.params.id);
         if (!Number.isInteger(id)) throw new HttpError(404, 'Producto no encontrado.');
 
+        if (traeStock(req.body) && await stockEnSigea(db)) rechazarStock();
         const campos = validarProducto(req.body, false);
         if (Object.keys(campos).length === 0) {
             throw new HttpError(400, 'No hay campos para editar.');

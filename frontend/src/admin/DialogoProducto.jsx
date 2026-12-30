@@ -8,7 +8,7 @@ import { reducirImagen } from './imagenes.js'
 
 const MAX_IMAGENES = 12
 
-function formularioInicial(producto) {
+function formularioInicial(producto, stockEnSigea) {
   const valor = (campo, defecto) => (producto ? producto[campo] : defecto)
   return {
     nombre: valor('nombre', ''),
@@ -16,7 +16,7 @@ function formularioInicial(producto) {
     categoria: valor('categoria', ''),
     descripcion: valor('descripcion', ''),
     precio: String(valor('precioBase', '')),
-    stock: String(valor('stock', 8)),
+    stock: String(valor('stock', stockEnSigea ? 0 : 8)),
     visible: String(valor('visible', true)),
     activo: String(valor('active', true)),
     destacado: String(valor('destacado', false)),
@@ -26,9 +26,9 @@ function formularioInicial(producto) {
 
 // Alta y edición de un producto (datos + imágenes). "producto" es null para uno nuevo.
 // El panel lo monta solo cuando hay que mostrarlo, así siempre arranca con los datos correctos.
-function DialogoProducto({ producto, productos, alCerrar, alGuardar }) {
+function DialogoProducto({ producto, productos, stockEnSigea, alCerrar, alGuardar }) {
   const { avisar } = useAdmin()
-  const [form, setForm] = useState(() => formularioInicial(producto))
+  const [form, setForm] = useState(() => formularioInicial(producto, stockEnSigea))
   const [imagenes, setImagenes] = useState(() => (producto ? [...(producto.imagenes && producto.imagenes.length ? producto.imagenes : (producto.imagen ? [producto.imagen] : []))] : []))
   const [url, setUrl] = useState('')
   const [errores, setErrores] = useState({})
@@ -94,7 +94,7 @@ function DialogoProducto({ producto, productos, alCerrar, alGuardar }) {
     if (!slug) nuevos.slug = 'Ingresá un slug.'
     else if (!/^[a-z0-9-]+$/.test(slug)) nuevos.slug = 'Usá solo minúsculas, números y guiones.'
     if (precioTexto === '' || !Number.isFinite(precio) || precio < 0) nuevos.precio = 'Ingresá un precio válido.'
-    if (stockTexto === '' || !Number.isInteger(stock) || stock < 0) nuevos.stock = 'Ingresá un stock entero válido.'
+    if (!stockEnSigea && (stockTexto === '' || !Number.isInteger(stock) || stock < 0)) nuevos.stock = 'Ingresá un stock entero válido.'
     setErrores(nuevos)
     const primero = Object.values(nuevos)[0]
     if (primero) { setEstado({ mensaje: primero, tipo: 'error' }); return }
@@ -106,7 +106,7 @@ function DialogoProducto({ producto, productos, alCerrar, alGuardar }) {
       categoria: limpiarValor(form.categoria),
       descripcion: limpiarValor(form.descripcion),
       precioBase: precio,
-      stock,
+      ...(!stockEnSigea && { stock }),
       visible: form.visible === 'true',
       active: form.activo === 'true',
       destacado: form.destacado === 'true',
@@ -172,8 +172,9 @@ function DialogoProducto({ producto, productos, alCerrar, alGuardar }) {
             <span className="campo-error" id="errorProdPrecio">{errores.precio}</span>
           </div>
           <div>
-            <label className="campo-label" htmlFor="prodStock">Stock <span aria-hidden="true">*</span></label>
-            <input className={claseCampo('stock')} id="prodStock" name="stock" type="number" min="0" step="1" required aria-invalid={invalido('stock')} {...campo('stock')} />
+            <label className="campo-label" htmlFor="prodStock">Stock {!stockEnSigea && <span aria-hidden="true">*</span>}</label>
+            <input className={claseCampo('stock')} id="prodStock" name="stock" type="number" min="0" step="1" required={!stockEnSigea} disabled={stockEnSigea} aria-describedby={stockEnSigea ? 'ayudaProdStock' : undefined} aria-invalid={invalido('stock')} {...campo('stock')} />
+            {stockEnSigea && <span className="admin-ayuda" id="ayudaProdStock">El stock se maneja en SIGEA.{!producto && ' El producto nace en 0.'}</span>}
             <span className="campo-error" id="errorProdStock">{errores.stock}</span>
           </div>
         </div>

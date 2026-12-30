@@ -339,3 +339,60 @@ test('el estado se guarda, y solo un cambio queda en la auditoría', async t => 
         assert.equal((await sigea('/estado', { encendida })).estado, 400);
     }
 });
+
+/* ---------- El panel, con el stock en SIGEA ---------- */
+
+const NUEVO = { slug: 'menta', nombre: 'Menta', precioBase: 100 };
+
+test('encendida, el panel no puede cambiar el stock pero sí lo demás', async t => {
+    const { base, panel, sigea } = await iniciar(t, { products: [producto(1)] });
+    await sigea('/estado', { encendida: true });
+
+    const rechazo = await panel('/productos/1', 'PATCH', { nombre: 'Otro', stock: 50 });
+    assert.equal(rechazo.estado, 409);
+    assert.match(rechazo.datos.error, /El stock se maneja en SIGEA/);
+    assert.equal(base.products[0].nombre, 'Producto 1');
+    assert.equal(base.products[0].stock, 10);
+
+    assert.equal((await panel('/productos/1', 'PATCH', { nombre: 'Otro' })).estado, 200);
+    assert.deepEqual([base.products[0].nombre, base.products[0].stock], ['Otro', 10]);
+});
+
+test('encendida, un producto nuevo nace en 0 y no acepta otro stock', async t => {
+    const { base, panel, sigea } = await iniciar(t);
+    await sigea('/estado', { encendida: true });
+    assert.equal((await panel('/productos', 'POST', { ...NUEVO, stock: 8 })).estado, 409);
+    assert.equal(base.products.length, 0);
+    const creado = await panel('/productos', 'POST', NUEVO);
+    assert.equal(creado.estado, 201);
+    assert.equal(creado.datos.product.stock, 0);
+});
+
+test('encendida, la tienda sigue vendiendo y cancelando', async t => {
+    const { base, panel, sigea } = await iniciar(t, { products: [producto(1)] });
+    await sigea('/estado', { encendida: true });
+    const venta = await panel('/pedidos/presencial', 'POST', {
+        cliente: { nombre: 'Ana', telefono: '098 123 456' }, lineas: [{ id: 1, cantidad: 4 }]
+    });
+    assert.equal(venta.estado, 201);
+    assert.equal(base.products[0].stock, 6);
+    await panel(`/pedidos/${venta.datos.order.id}/estado`, 'PATCH', { estado: 'cancelado' });
+    assert.equal(base.products[0].stock, 10);
+});
+
+test('apagada, el panel maneja el stock como siempre', async t => {
+    const { base, panel, sigea } = await iniciar(t, { products: [producto(1)] });
+    await sigea('/estado', { encendida: true });
+    await sigea('/estado', { encendida: false });
+    assert.equal((await panel('/productos/1', 'PATCH', { stock: 50 })).estado, 200);
+    assert.equal(base.products[0].stock, 50);
+    assert.equal((await panel('/productos', 'POST', { ...NUEVO, stock: 8 })).datos.product.stock, 8);
+    assert.equal((await panel('/productos', 'POST', { ...NUEVO, slug: 'otra' })).estado, 400);
+});
+
+test('el panel sabe dónde se maneja el stock', async t => {
+    const { panel, sigea } = await iniciar(t, { products: [producto(1)] });
+    assert.equal((await panel('/productos', 'GET')).datos.stockEnSigea, false);
+    await sigea('/estado', { encendida: true });
+    assert.equal((await panel('/productos', 'GET')).datos.stockEnSigea, true);
+});

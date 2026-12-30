@@ -5,7 +5,7 @@ import { obtenerProductos } from '../api.js'
 
 const CatalogoContext = createContext(null)
 
-// Unidades que se pueden vender (el stock se carga a mano en el panel).
+// Unidades que se pueden vender (el stock se carga en el panel o llega desde SIGEA).
 export function unidadesDeProducto(producto) {
   const stock = Number(producto && producto.stock)
   return Number.isFinite(stock) && stock > 0 ? Math.floor(stock) : 0

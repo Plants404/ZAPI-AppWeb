@@ -78,7 +78,7 @@ function Ficha({ producto, productos }) {
               <span className="material-symbols-outlined" aria-hidden="true">chat</span> Consultar por WhatsApp
             </a>
           </div>
-          <p className="producto-aviso"><span className="material-symbols-outlined" aria-hidden="true">info</span> El stock se publica manualmente; consultá disponibilidad antes de comprar.</p>
+          <p className="producto-aviso"><span className="material-symbols-outlined" aria-hidden="true">info</span> El stock puede cambiar durante el día; consultá disponibilidad antes de comprar.</p>
         </div>
       </article>
       {relacionados.length > 0 && (
