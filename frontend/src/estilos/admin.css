@@ -957,6 +957,11 @@
   background: var(--cream);
 }
 
+.admin-campo .campo-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .admin-ayuda {
   display: block;
   margin-top: .2rem;

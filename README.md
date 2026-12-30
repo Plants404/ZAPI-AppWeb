@@ -91,6 +91,7 @@ En el backend, copiá `backend/.env.example` a `backend/.env` y completá al men
 | `TRUST_PROXY` | Cantidad de proxies de confianza delante de la API |
 | `CRON_SECRET` | Clave de la tarea diaria de depuración |
 | `GEMINI_API_KEY` | Clave del chat (opcional) |
+| `INTEGRACION_SIGEA_CLAVE` | Clave de la conexión con SIGEA, de 32 caracteres o más (opcional: sin ella, esa entrada queda cerrada) |
 
 En el frontend, copiá `frontend/.env.example` a `frontend/.env`. Tiene una sola variable, `VITE_API_URL`, con la dirección del backend (en local, `http://localhost:5501`). Los archivos `.env` no se suben al repositorio.
 
@@ -113,19 +114,37 @@ Para cargar los productos iniciales usá `npm run seed` dentro de `backend/`, y 
 | `backend/` | `npm start` | API en modo producción |
 | `backend/` | `npm test` | Pruebas de la API (no requieren Atlas) |
 | `backend/` | `npm run lint` | Revisión de código con ESLint |
+| `backend/` | `npm run indices` | Crea en MongoDB los índices que falten |
 | `frontend/` | `npm run dev` | Servidor de desarrollo de Vite |
 | `frontend/` | `npm run build` | Versión de producción en `dist/` |
 | `frontend/` | `npm run preview` | Sirve localmente la versión compilada |
 | `frontend/` | `npm run lint` | Revisión de código con oxlint |
 | `frontend/` | `npm run lint:iconos` | Verifica que cada ícono Material Symbols usado exista (un nombre inválido se vería como texto) |
 
+## Conexión con SIGEA
+
+SIGEA es el sistema interno de ZAPI (producción, costos y ventas). La tienda le ofrece una entrada propia, `/api/integracion`, protegida con `INTEGRACION_SIGEA_CLAVE`. Siempre llama SIGEA, directo a Render; la tienda nunca lo llama. **Todavía no está en uso.**
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /pedidos?abiertos=1` o `?desde=<fecha>` | Pedidos abiertos, o los que cambiaron desde esa fecha, de a 200. Sin datos del cliente ni pedidos de demostración |
+| `GET /productos` | Todos los productos con su stock y la última variación aplicada |
+| `POST /variaciones` | Suma o resta stock. Van numeradas por producto: una repetida no se aplica dos veces |
+| `POST /estado` | Avisa si la conexión está encendida |
+
+Con la conexión encendida, el stock se maneja en SIGEA: el panel lo muestra pero no lo puede cambiar, y un producto nuevo nace en 0. La tienda sigue descontando al vender y devolviendo al cancelar. El stock puede quedar bajo cero si se vendió de más; el cliente ve "Sin stock".
+
+El formato de cada respuesta está en `backend/test/ejemplos-tienda.json`, copia de `docs/integracion/ejemplos-tienda.json` de SIGEA. Si cambia uno, tiene que cambiar el otro.
+
+Para activarla: publicar esta versión, crear el índice nuevo con `npm run indices`, cargar la misma clave en Render y en SIGEA, y encenderla desde SIGEA.
+
 ## Pruebas
 
-La API cuenta con pruebas automáticas de autenticación, validación, pedidos, catálogo, publicación de contenido, analítica, límites de uso, CORS y depuración de datos. Se ejecutan con `npm test` dentro de `backend/` y usan una base simulada, por lo que no necesitan conexión a Atlas.
+La API cuenta con pruebas automáticas de autenticación, validación, pedidos, catálogo, publicación de contenido, analítica, límites de uso, CORS, depuración de datos y conexión con SIGEA. Se ejecutan con `npm test` dentro de `backend/` y usan una base simulada, por lo que no necesitan conexión a Atlas.
 
 ## Publicación
 
-El frontend se publica en Vercel: `vercel.json` compila `frontend/`, reenvía `/api/*` al backend y devuelve `index.html` en el resto de las rutas para que funcione el enrutador. En Vercel no hace falta definir `VITE_API_URL`. El backend se publica en Render con `render.yaml` (verificación de salud en `/api/health`); las variables secretas, como `MONGODB_URI`, `CRON_SECRET` y `GEMINI_API_KEY`, se cargan desde el panel de Render. El flujo `depurar.yml` de GitHub Actions necesita el secreto `CRON_SECRET` en el repositorio y, opcionalmente, la variable `RENDER_API_URL`.
+El frontend se publica en Vercel: `vercel.json` compila `frontend/`, reenvía `/api/*` al backend y devuelve `index.html` en el resto de las rutas para que funcione el enrutador. En Vercel no hace falta definir `VITE_API_URL`. El backend se publica en Render con `render.yaml` (verificación de salud en `/api/health`); las variables secretas, como `MONGODB_URI`, `CRON_SECRET`, `INTEGRACION_SIGEA_CLAVE` y `GEMINI_API_KEY`, se cargan desde el panel de Render. El flujo `depurar.yml` de GitHub Actions necesita el secreto `CRON_SECRET` en el repositorio y, opcionalmente, la variable `RENDER_API_URL`.
 
 ## Seguridad y privacidad
 
