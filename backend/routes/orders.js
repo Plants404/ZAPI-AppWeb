@@ -69,6 +69,8 @@ async function crearPedido(db, { cliente, cantidades, canal, usuario }) {
     const pedido = {
         id: `ZAPI-${randomUUID()}`,
         fecha: ahora,
+        /* Desde cuándo está en su estado: con esto SIGEA encuentra lo que cambió. */
+        cambiadoEn: ahora,
         estado: 'pendiente',
         canal,
         cliente,
@@ -180,7 +182,7 @@ function crearRouterAdmin(getDatabase) {
         const resultado = await db.collection('orders').findOneAndUpdate(
             { id, estado: pedido.estado },
             {
-                $set: { estado },
+                $set: { estado, cambiadoEn: entradaHistorial.fecha },
                 $push: { historial: entradaHistorial }
             },
             { returnDocument: 'after' }
@@ -189,7 +191,8 @@ function crearRouterAdmin(getDatabase) {
             throw new HttpError(409, 'El pedido cambió mientras se procesaba la solicitud.');
         }
 
-        if (estado === 'cancelado') {
+        /* Los de demostración se cargaron sin descontar: no hay nada que devolver. */
+        if (estado === 'cancelado' && !resultado.ejemplo) {
             for (const linea of (resultado.lineas || [])) {
                 await db.collection('products').findOneAndUpdate(
                     { id: linea.id },

@@ -23,7 +23,9 @@ const POLITICAS = Object.freeze({
     pedidos: { limite: 10, ventanaMs: 60 * 1000 },
     contacto: { limite: 5, ventanaMs: 60 * 1000 },
     testimonios: { limite: 5, ventanaMs: 60 * 1000 },
-    chat: { limite: 12, ventanaMs: 60 * 1000 }
+    chat: { limite: 12, ventanaMs: 60 * 1000 },
+    /* SIGEA envía una variación por producto: al encender van todas juntas. */
+    integracion: { limite: 600, ventanaMs: 60 * 1000 }
 });
 
 const CLAVE_DUPLICADA = 11000;

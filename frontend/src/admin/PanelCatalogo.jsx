@@ -9,13 +9,14 @@ function PanelCatalogo({ activo }) {
   const { datos, cargando, recargar } = useCarga(obtenerProductosAdmin, 'No se pudo cargar el catálogo', activo)
   const [edicion, setEdicion] = useState(undefined) // undefined = cerrado, null = producto nuevo, número = id
   const productos = (datos && Array.isArray(datos.products) ? datos.products : [])
+  const stockEnSigea = !!(datos && datos.stockEnSigea)
   const cerrar = useCallback(() => setEdicion(undefined), [])
 
   return (
     <section className="admin-panel" id="panelCatalogo" hidden={!activo} aria-label="Catálogo y stock">
       <div className="admin-panel-cabecera">
         <h1>Catálogo y stock</h1>
-        <p>Todos los productos, incluidos los inactivos.</p>
+        <p>Todos los productos, incluidos los inactivos.{stockEnSigea && ' El stock se maneja en SIGEA.'}</p>
         <div className="admin-panel-herramientas">
           <button className="boton boton-primario" id="adminNuevoProducto" type="button" onClick={() => setEdicion(null)}>Nuevo producto</button>
         </div>
@@ -66,6 +67,7 @@ function PanelCatalogo({ activo }) {
         <DialogoProducto
           producto={edicion === null ? null : productos.find(p => p.id === edicion) || null}
           productos={productos}
+          stockEnSigea={stockEnSigea}
           alCerrar={cerrar}
           alGuardar={recargar}
         />

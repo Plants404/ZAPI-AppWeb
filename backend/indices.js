@@ -13,6 +13,7 @@ const UN_ANIO = 365 * 24 * 60 * 60;
 const INDICES = [
     { coleccion: 'orders', clave: { id: 1 }, opciones: { unique: true } },
     { coleccion: 'orders', clave: { estado: 1, fecha: -1 }, opciones: {} },
+    { coleccion: 'orders', clave: { cambiadoEn: 1, id: 1 }, opciones: {} },
     { coleccion: 'contacts', clave: { createdAt: 1 }, opciones: { expireAfterSeconds: UN_ANIO } },
     { coleccion: 'testimonials', clave: { estado: 1, createdAt: -1 }, opciones: {} },
     { coleccion: 'testimonials', clave: { rechazadoEn: 1 }, opciones: { expireAfterSeconds: UN_ANIO } },

@@ -5,6 +5,7 @@
 const express = require('express');
 const { HttpError } = require('../lib/http-error.js');
 const { requerirAdmin } = require('../lib/auth.js');
+const { stockEnSigea } = require('../lib/integracion.js');
 
 const ESTADOS_VALIDOS = ['pendiente', 'confirmado', 'entregado', 'cancelado'];
 const CANALES_VALIDOS = ['web', 'presencial'];
@@ -200,6 +201,7 @@ function crearRouter(getDatabase) {
         const productos = await db.collection('products').find({}).sort({ id: 1 }).toArray();
 
         res.json({
+            stockEnSigea: await stockEnSigea(db),
             products: productos.map(p => ({
                 id: p.id,
                 slug: p.slug,
@@ -218,11 +220,12 @@ function crearRouter(getDatabase) {
         });
     });
 
-    /* Registro de actividad: lectura de auditoría (solo admin). */
+    /* Registro de actividad: lectura de auditoría (solo admin). Las variaciones de
+       SIGEA quedan guardadas pero no se listan: taparían lo que hizo cada persona. */
     router.get('/auditoria', requerirAdmin(getDatabase), async (req, res) => {
         const db = getDatabase();
         const entradas = await db.collection('auditoria')
-            .find()
+            .find({ accion: { $ne: 'sigea.stock' } })
             .sort({ createdAt: -1 })
             .limit(20)
             .toArray();
