@@ -40,7 +40,13 @@ function actualizar(documento, cambios) {
     for (const [operador, campos] of Object.entries(cambios)) {
         for (const [campo, valor] of Object.entries(campos)) {
             if (operador === '$set') documento[campo] = copiar(valor);
-            else if (operador === '$inc') documento[campo] = (documento[campo] || 0) + valor;
+            else if (operador === '$inc') {
+                /* Como MongoDB: si falta, empieza en 0; si no es un número, falla. */
+                if (campo in documento && typeof documento[campo] !== 'number') {
+                    throw new Error('No se puede sumar a un valor que no es un número: ' + campo);
+                }
+                documento[campo] = (documento[campo] || 0) + valor;
+            }
             else if (operador === '$push') documento[campo] = [...(documento[campo] || []), copiar(valor)];
             else throw new Error('Cambio no reproducido: ' + operador);
         }

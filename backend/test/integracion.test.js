@@ -105,7 +105,9 @@ test('la sesión del panel no sirve como clave, y nada se guarda en cachés', as
 });
 
 test('tiene su propio límite de uso, que alcanza para una carga completa', async t => {
-    const { sigea } = await iniciar(t);
+    const { conClave, sigea } = await iniciar(t);
+    /* Quien prueba claves al azar no le gasta el límite a SIGEA. */
+    for (let i = 0; i < 20; i++) assert.equal((await conClave('Bearer mala')).estado, 401);
     const estados = new Set();
     for (let i = 0; i < 600; i++) estados.add((await sigea('/productos')).estado);
     assert.deepEqual([...estados], [200]);
@@ -395,4 +397,32 @@ test('el panel sabe dónde se maneja el stock', async t => {
     assert.equal((await panel('/productos', 'GET')).datos.stockEnSigea, false);
     await sigea('/estado', { encendida: true });
     assert.equal((await panel('/productos', 'GET')).datos.stockEnSigea, true);
+});
+
+test('sin la clave la conexión no existe: el panel recupera el stock', async t => {
+    const encendida = { integracion: [{ _id: 'sigea', encendida: true }] };
+    for (const clave of [null, 'corta']) {
+        const { base, panel } = await iniciar(t, { products: [producto(1)], ...structuredClone(encendida) }, clave);
+        assert.equal((await panel('/productos', 'GET')).datos.stockEnSigea, false);
+        assert.equal((await panel('/productos/1', 'PATCH', { stock: 50 })).estado, 200);
+        assert.equal(base.products[0].stock, 50);
+    }
+});
+
+test('cancelar un pedido de demostración no suma stock, porque nunca lo descontó', async t => {
+    const { base, panel } = await iniciar(t, { products: [producto(1)], orders: [pedido('DEMO', { ejemplo: true })] });
+    assert.equal((await panel('/pedidos/DEMO/estado', 'PATCH', { estado: 'cancelado' })).estado, 200);
+    assert.equal(base.orders[0].estado, 'cancelado');
+    assert.equal(base.products[0].stock, 10);
+});
+
+test('las variaciones no tapan lo que hicieron las personas en el registro de actividad', async t => {
+    const { base, panel, sigea } = await iniciar(t, { products: [producto(1)] });
+    await panel('/productos/1', 'PATCH', { nombre: 'Otro' });
+    for (let numero = 1; numero <= 25; numero++) {
+        await sigea('/variaciones', { producto: 1, numero, id: 'v' + numero, cantidad: 1 });
+    }
+    assert.equal(base.auditoria.length, 26);
+    const { datos } = await panel('/auditoria', 'GET');
+    assert.deepEqual(datos.auditoria.map(({ accion }) => accion), ['producto.editar']);
 });

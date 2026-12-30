@@ -136,7 +136,16 @@ Con la conexión encendida, el stock se maneja en SIGEA: el panel lo muestra per
 
 El formato de cada respuesta está en `backend/test/ejemplos-tienda.json`, copia de `docs/integracion/ejemplos-tienda.json` de SIGEA. Si cambia uno, tiene que cambiar el otro.
 
-Para activarla: publicar esta versión, crear el índice nuevo con `npm run indices`, cargar la misma clave en Render y en SIGEA, y encenderla desde SIGEA.
+Para activarla:
+
+1. Publicar esta versión y crear el índice nuevo con `npm run indices`.
+2. Revisar en MongoDB que el `stock` de cada producto sea un número entero. Uno vacío o escrito como texto frena la conexión de todos.
+3. Cargar la misma clave en Render y en SIGEA.
+4. Encenderla desde SIGEA.
+
+Si SIGEA deja de funcionar y hay que volver a manejar el stock desde el panel, borrá `INTEGRACION_SIGEA_CLAVE` en Render: la entrada se cierra y el panel recupera el stock.
+
+Antes de volver a publicar una versión anterior de la tienda, desconectala desde SIGEA. Esa versión no anota cuándo cambia un pedido, y SIGEA no se enteraría.
 
 ## Pruebas
 

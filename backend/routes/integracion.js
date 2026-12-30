@@ -10,9 +10,9 @@ const express = require('express');
 const { HttpError } = require('../lib/http-error.js');
 const { registrarAuditoria } = require('../lib/auditoria.js');
 const { tieneClave } = require('../lib/clave-servicio.js');
+const { LARGO_MINIMO_CLAVE, claveDeSigea } = require('../lib/integracion.js');
 const { verificarLimite } = require('../lib/limiter.js');
 
-const LARGO_MINIMO_CLAVE = 32;
 const POR_PAGINA = 200;
 const ABIERTOS = ['pendiente', 'confirmado'];
 const AUTOR = { id: 'sigea', email: '', rol: 'sistema' };
@@ -23,15 +23,6 @@ const CAMPOS_PEDIDO = {
 const CAMPOS_PRODUCTO = {
     _id: 0, id: 1, nombre: 1, active: 1, stock: 1, sigeaNumero: 1, sigeaUltimaId: 1
 };
-
-function claveConfigurada() {
-    const clave = (process.env.INTEGRACION_SIGEA_CLAVE || '').trim();
-    if (clave && clave.length < LARGO_MINIMO_CLAVE) {
-        console.error(`INTEGRACION_SIGEA_CLAVE necesita ${LARGO_MINIMO_CLAVE} caracteres o más: la entrada queda cerrada.`);
-        return '';
-    }
-    return clave;
-}
 
 /* Una fecha dañada sale como null: SIGEA muestra ese pedido aparte y sigue con los demás. */
 function momento(valor) {
@@ -118,16 +109,19 @@ function validarVariacion(cuerpo) {
 
 function crearRouter(getDatabase) {
     const router = express.Router();
-    const clave = claveConfigurada();
+    const clave = claveDeSigea();
+    if (!clave && process.env.INTEGRACION_SIGEA_CLAVE) {
+        console.error(`INTEGRACION_SIGEA_CLAVE necesita ${LARGO_MINIMO_CLAVE} caracteres o más: la entrada queda cerrada.`);
+    }
 
     router.use(async (req, res, next) => {
         if (!clave) throw new HttpError(404, 'Ruta de API no encontrada.');
+        if (!tieneClave(req, clave)) throw new HttpError(401, 'No autorizado.');
         const { permitido, retryAfter } = await verificarLimite(getDatabase(), 'integracion', req.ip);
         if (!permitido) {
             res.set('Retry-After', String(retryAfter));
             throw new HttpError(429, 'Demasiadas solicitudes. Intentá de nuevo más tarde.');
         }
-        if (!tieneClave(req, clave)) throw new HttpError(401, 'No autorizado.');
         next();
     });
 

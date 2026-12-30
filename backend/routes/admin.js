@@ -220,11 +220,12 @@ function crearRouter(getDatabase) {
         });
     });
 
-    /* Registro de actividad: lectura de auditoría (solo admin). */
+    /* Registro de actividad: lectura de auditoría (solo admin). Las variaciones de
+       SIGEA quedan guardadas pero no se listan: taparían lo que hizo cada persona. */
     router.get('/auditoria', requerirAdmin(getDatabase), async (req, res) => {
         const db = getDatabase();
         const entradas = await db.collection('auditoria')
-            .find()
+            .find({ accion: { $ne: 'sigea.stock' } })
             .sort({ createdAt: -1 })
             .limit(20)
             .toArray();

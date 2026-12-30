@@ -191,7 +191,8 @@ function crearRouterAdmin(getDatabase) {
             throw new HttpError(409, 'El pedido cambió mientras se procesaba la solicitud.');
         }
 
-        if (estado === 'cancelado') {
+        /* Los de demostración se cargaron sin descontar: no hay nada que devolver. */
+        if (estado === 'cancelado' && !resultado.ejemplo) {
             for (const linea of (resultado.lineas || [])) {
                 await db.collection('products').findOneAndUpdate(
                     { id: linea.id },
