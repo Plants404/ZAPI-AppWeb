@@ -1,0 +1,65 @@
+{
+  "pedidos": {
+    "ahora": "2026-12-29T15:00:00.000Z",
+    "pedidos": [
+      {
+        "id": "ZAPI-6f1c2f3e-0a5b-4c55-9d0e-0f8f4f2f9a11",
+        "fecha": "2026-12-28T13:20:00.000Z",
+        "canal": "web",
+        "estado": "confirmado",
+        "estadoDesde": "2026-12-28T18:05:00.000Z",
+        "lineas": [
+          { "producto": 12, "nombre": "Lavanda 1 L", "cantidad": 2, "precio": 350 },
+          { "producto": 31, "nombre": "Kit aromáticas", "cantidad": 1, "precio": 1290.5 }
+        ],
+        "envio": null
+      },
+      {
+        "id": "ZAPI-0d7b9a52-2f61-4d6e-8a63-8f3a5f1f7c02",
+        "fecha": "2026-12-29T14:00:00.000Z",
+        "canal": "presencial",
+        "estado": "pendiente",
+        "estadoDesde": "2026-12-29T14:00:00.000Z",
+        "lineas": [{ "producto": 12, "nombre": "Lavanda 1 L", "cantidad": 8, "precio": 350 }],
+        "envio": 0
+      }
+    ],
+    "siguiente": null
+  },
+  "productos": {
+    "productos": [
+      {
+        "id": 12,
+        "nombre": "Lavanda 1 L",
+        "activo": true,
+        "stock": 7,
+        "numero": 0,
+        "ultimaId": null
+      },
+      {
+        "id": 31,
+        "nombre": "Kit aromáticas",
+        "activo": false,
+        "stock": -1,
+        "numero": 4,
+        "ultimaId": "3b1f0a52-7f43-4c58-9a29-1f6a0b7f9c10"
+      }
+    ]
+  },
+  "variacion": {
+    "pedido": {
+      "producto": 12,
+      "numero": 1,
+      "id": "a0c9a7f4-5c0e-4f3a-9a35-6a4d3f1f2b77",
+      "cantidad": -2
+    },
+    "respuesta": { "aplicada": true, "stock": 5 },
+    "repetida": { "aplicada": false, "stock": 5 },
+    "sinProducto": { "codigo": "NO_EXISTE" },
+    "numeroInesperado": { "codigo": "NUMERO_INESPERADO", "numero": 3 }
+  },
+  "estado": {
+    "pedido": { "encendida": true },
+    "respuesta": { "encendida": true }
+  }
+}

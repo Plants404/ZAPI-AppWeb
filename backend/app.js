@@ -3,10 +3,10 @@
 /* Arma la aplicación Express: seguridad, límites de uso y rutas. */
 
 const express = require('express');
-const crypto = require('crypto');
 const { getDatabase } = require('./db.js');
 const { HttpError } = require('./lib/http-error.js');
 const { verificarLimite } = require('./lib/limiter.js');
+const { tieneClave } = require('./lib/clave-servicio.js');
 const { depurarPedidos } = require('./depurar.js');
 const {
     crearRouter: crearRouterProductos,
@@ -28,6 +28,7 @@ const {
 } = require('./routes/publicacion.js');
 const { crearRouter: crearRouterEventos } = require('./routes/eventos.js');
 const { crearRouter: crearRouterChat } = require('./routes/chat.js');
+const { crearRouter: crearRouterIntegracion } = require('./routes/integracion.js');
 
 /* En local: el frontend viejo (5500) y el nuevo de Vite/React (5173). */
 const ORIGENES_LOCALES = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5500', 'http://127.0.0.1:5500'];
@@ -79,7 +80,7 @@ async function crearApp(opciones = {}) {
 
     app.disable('x-powered-by');
     app.use((req, res, next) => {
-        const esRutaPrivada = /^\/api\/(auth|admin)(\/|$)/.test(req.path);
+        const esRutaPrivada = /^\/api\/(auth|admin|integracion)(\/|$)/.test(req.path);
         const esEscritura = req.method === 'POST'
             && RUTAS_ESCRITURA.some(ruta => req.path.startsWith(ruta));
         if (esRutaPrivada || esEscritura) {
@@ -149,14 +150,7 @@ async function crearApp(opciones = {}) {
         if (!cronSecret) {
             return next(new HttpError(503, 'Mantenimiento no configurado.'));
         }
-        const auth = req.get('Authorization') || '';
-        const prefijo = 'Bearer ';
-        if (!auth.startsWith(prefijo)) {
-            return next(new HttpError(401, 'No autorizado.'));
-        }
-        const a = Buffer.from(auth.slice(prefijo.length));
-        const b = Buffer.from(cronSecret);
-        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        if (!tieneClave(req, cronSecret)) {
             return next(new HttpError(401, 'No autorizado.'));
         }
         next();
@@ -182,6 +176,7 @@ async function crearApp(opciones = {}) {
         }
     });
 
+    app.use('/api/integracion', crearRouterIntegracion(obtenerBase));
     app.use('/api/auth', crearRouterAuth(obtenerBase));
     app.use('/api/admin', crearRouterAdmin(obtenerBase));
     app.use('/api/admin', crearRouterAdminOperaciones(obtenerBase));

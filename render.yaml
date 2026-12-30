@@ -20,5 +20,7 @@ services:
         value: "1"
       - key: CRON_SECRET
         sync: false
+      - key: INTEGRACION_SIGEA_CLAVE
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
